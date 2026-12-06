@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Концертная программа</title>
+<style>
+:root{
+  --bg:#f3f1ec; --panel:#fffdf9; --ink:#23211d; --muted:#7a756b; --line:#ddd7ca;
+  --err:#d62828; --err-bg:#fde8e8; --ok:#2e7d32; --acc:#2f80ed;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1b1a18; --panel:#25231f; --ink:#f0ece3; --muted:#9a9488; --line:#3a372f; --err:#ff5a5a; --err-bg:#3d1b1b; --ok:#6fcf74}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{padding:12px 14px 6px;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto}
+h1{font:700 22px/1.1 Georgia,"Times New Roman",serif;margin:0}
+h2{font:700 18px/1.2 Georgia,serif;margin:0 0 8px}
+main{padding:4px 12px 60px;display:grid;gap:14px;max-width:760px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input,textarea,summary{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.small{min-height:42px;min-width:44px;padding:6px 10px;font-size:15px}
+input[type=text],textarea{width:100%;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{resize:vertical;min-height:70px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.status{position:sticky;top:0;z-index:20;padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.status.ok{background:var(--panel);color:var(--ok);border:1px solid var(--ok)}
+.status.bad{background:var(--err-bg);color:var(--err);border:2px solid var(--err)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:14px;border:1.5px solid var(--c);background:transparent;user-select:none}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+.chip.tog{cursor:pointer;padding:9px 14px;font-size:15px}
+.chip.tog.on{background:var(--c);color:#fff}
+.chip.tog.on i{background:#fff}
+.chip button{border:0;background:none;padding:0 0 0 4px;min-height:32px;min-width:32px;font-size:16px;color:var(--muted)}
+details.fold>summary{list-style:none;cursor:pointer;font-weight:700;font-size:17px;padding:4px 2px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.menu{position:relative}
+details.menu>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel)}
+details.menu>summary::-webkit-details-marker{display:none}
+details.menu .drop{position:absolute;right:0;top:50px;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px;min-width:210px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+label.t{display:block;font-weight:600;margin:10px 0 6px}
+.zone{display:flex;flex-direction:column;gap:0;min-height:90px;padding:8px;border:2px dashed var(--line);border-radius:12px}
+.zone.over{border-color:var(--acc)}
+.empty{color:var(--muted);padding:18px 8px;text-align:center}
+.card{display:flex;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.card.drag{opacity:.3}
+.card.over-top{box-shadow:0 -4px 0 var(--acc)}
+.card.over-bot{box-shadow:0 4px 0 var(--acc)}
+.card.bad{border-color:var(--err);background:var(--err-bg);box-shadow:0 0 0 1px var(--err)}
+.grip{flex:0 0 46px;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted);background:rgba(127,127,127,.1);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.card.bad .grip{color:var(--err)}
+.body{flex:1;min-width:0;padding:10px;display:flex;flex-direction:column;gap:7px}
+.num{font:700 14px Georgia,serif;color:var(--muted)}
+.card.bad .num{color:var(--err)}
+.title{font-weight:700;font-size:18px;line-height:1.2}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.people{font-size:14px;color:var(--muted);white-space:pre-line}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:26px;font-size:14px;color:var(--muted)}
+.link.bad{color:var(--err);font-weight:700;min-height:38px;text-align:center}
+.ghost{position:fixed;z-index:100;pointer-events:none;opacity:.92;box-shadow:0 10px 30px rgba(0,0,0,.35);transform:scale(1.02)}
+.legend{font-size:14px;color:var(--muted)}
+#modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:20px}
+#modal.show{display:flex}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:380px;width:100%}
+#modal p{margin:0 0 14px;font-size:16px}
+body.dragging{user-select:none;-webkit-user-select:none}
+
+/* компактные карточки */
+.zone{padding:6px;gap:0}
+.card{border-radius:9px}
+.grip{flex:0 0 30px;font-size:20px}
+.body{flex-direction:row;align-items:center;gap:4px;padding:4px 4px 4px 8px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.title{font-size:15px;line-height:1.15}
+.num{font:700 13px Georgia,serif;color:var(--muted)}
+.card.bad .num{color:var(--err)}
+.chips{gap:3px}
+.chip{padding:0 7px;font-size:11.5px;gap:4px;border-width:1.2px}
+.chip i{width:7px;height:7px}
+.people{font-size:12px}
+.btns{flex:0 0 auto;flex-wrap:nowrap;gap:2px}
+button.small{min-height:30px;min-width:30px;padding:0;font-size:13px;border-radius:7px;line-height:1}
+.btns.g2{display:grid;grid-template-columns:repeat(2,30px);gap:2px}
+.chip{padding:0 6px;font-size:11px}
+.link{min-height:14px;font-size:11px}
+.link.bad{min-height:24px}
+
+/* заливка карточек цветами групп */
+.chip{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.chip.tog.on{background:var(--c);color:#23211d}
+.chip.tog.on i{background:#23211d}
+.card.col{color:#23211d;border-color:rgba(0,0,0,.2)}
+.card.col .grip{background:transparent;color:rgba(0,0,0,.4)}
+.card.col .num{color:rgba(0,0,0,.6)}
+.card.col .people{color:rgba(0,0,0,.7)}
+.card.col .chip{background:rgba(255,255,255,.62);border-color:rgba(0,0,0,.22)}
+.card.col .chip i{box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.card.col button.small{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.18);color:#23211d}
+.card.col .title{text-shadow:0 0 6px rgba(255,255,255,.35)}
+
+/* ещё компактнее + две колонки на компьютере */
+.body{padding:3px 3px 3px 8px}
+.btns.g2{grid-template-columns:repeat(2,28px)}
+button.small{min-height:28px;min-width:28px}
+
+/* каркас: шапка и ошибки всегда сверху, содержимое прокручивается под ними */
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden;height:100dvh}
+.top{flex:none;width:100%;max-width:1280px;margin:0 auto}
+header{max-width:none;margin:0;padding:8px 12px 6px}
+.top>.status{margin:0 12px 8px}
+.status{position:static;z-index:auto;padding:6px 12px;font-size:14px;box-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.open{white-space:normal}
+.status.bad{cursor:pointer;border-width:1.5px}
+.content{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:1280px;margin:0 auto;padding:4px 12px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.colA{display:contents}
+.colB{display:contents}
+#formPanel{order:-1}
+.phead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.phead h2{margin:0}
+#autoMsg{flex:1 1 100%}
+@media (min-width:900px){
+  .content{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;overflow:hidden;padding-bottom:12px}
+  .colA{display:flex;flex-direction:column;min-height:0}
+  .colB{display:flex;flex-direction:column;gap:14px;overflow-y:auto;min-height:0;align-content:start}
+  #formPanel{order:0}
+  #programPanel{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px}
+  #programPanel .hint{display:none}
+  .phead{margin-bottom:6px}
+  #autoMsg{flex:1 1 160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #program{flex:1;min-height:0;overflow-y:auto;padding:4px 6px;display:flex;flex-direction:column;gap:3px}
+  #program .card{flex:1 1 0;min-height:24px;max-height:46px;border-radius:8px}
+  #program .link{flex:none;min-height:0;height:14px;line-height:14px;font-size:11px}
+  #program .link:not(.bad){display:none}
+  #program .body{padding:0 4px 0 6px;gap:6px;align-items:center}
+  #program .main{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:8px;overflow:hidden}
+  #program .chips{flex-wrap:nowrap}
+  #program .title{font-size:14px;white-space:nowrap}
+  #program .people{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #program .btns.g2{display:flex;gap:2px}
+  #program button.small{min-height:20px;height:20px;min-width:26px;font-size:11px;padding:0;border-radius:5px}
+  #program .grip{flex-basis:22px;font-size:14px}
+  #program .chip{font-size:10.5px;padding:0 6px;line-height:15px}
+}
+@media (min-width:900px) and (max-height:820px){
+  header{padding:4px 12px 4px}
+  h1{font-size:19px}
+  header details.menu>summary{padding:5px 12px}
+  .top>.status{margin-bottom:6px;padding:4px 12px}
+  .content{padding-top:0;padding-bottom:8px}
+  #programPanel{padding:6px 10px}
+  .phead{gap:6px;margin-bottom:4px}
+  .phead h2{font-size:15px}
+  .phead button{min-height:30px;padding:3px 10px;font-size:14px}
+  #program{padding:3px 5px;gap:2px}
+  #program .card{min-height:19px}
+  #program .title{font-size:13px}
+  #program button.small{height:16px;min-height:16px;min-width:24px;font-size:10px}
+  #program .chip{font-size:10px;line-height:13px}
+  #program .grip{font-size:12px}
+}
+@media print{
+  header,#formPanel,#groupsPanel,#poolPanel,.btns,.legend,.grip{display:none!important}
+  body{background:#fff;color:#000;height:auto;overflow:visible}.content,.colA,.colB{display:block!important;overflow:visible!important}#program{overflow:visible!important;display:block!important}
+  .zone{border:0}.status{position:static;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="top">
+<header>
+  <h1>Концертная программа</h1>
+  <details class="menu" id="menu" hidden>
+    <summary>Меню ☰</summary>
+    <div class="drop">
+      <button id="btnApp">Скачать приложение с моими номерами</button>
+      <button id="btnExport">Сохранить данные (JSON)</button>
+      <button id="btnImport">Загрузить данные (JSON)</button>
+      <button id="btnSeed">Вернуть стартовые номера</button>
+      <button id="btnReset">Очистить всё</button>
+    </div>
+  </details>
+  <div id="modal"><div class="box"><p id="modalText"></p><div class="row" style="justify-content:flex-end"><button id="modalNo">Отмена</button><button id="modalYes" class="primary">ОК</button></div></div></div>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+<div id="status" class="status ok"></div>
+  <div id="storeNote" class="status bad" hidden style="position:static;font-size:14px;white-space:normal;margin:0 12px 8px">Браузер не сохраняет данные между запусками. Жми Меню → «Скачать приложение с моими номерами»: все номера будут зашиты прямо в файл.</div>
+</div>
+
+<div id="nojs" style="max-width:760px;margin:10px auto;padding:14px 16px;border:2px solid #d62828;border-radius:12px;background:#fde8e8;color:#8a1111;font-weight:600">
+  Приложение не запустилось: файл открыт в просмотрщике, который не умеет запускать программы (поэтому всё пусто, а кнопки не работают).<br><br>
+  Что делать: нажми «Поделиться» / «Открыть в…» и выбери браузер (Chrome или Safari). Если файл пришёл в мессенджере, сначала сохрани его в «Файлы» или «Загрузки», а потом открой оттуда через браузер.
+</div>
+<main class="content" id="content">
+<div class="colA">
+  <section class="panel" id="programPanel">
+    <div class="phead">
+      <h2>Программа</h2>
+      <div class="row" id="pbtns">
+        <button class="primary" id="btnAuto">✨ Расставить без ошибок</button>
+        <button id="btnAuto2" hidden>Ещё вариант</button>
+        <button id="btnPdf">⬇ Скачать PDF</button>
+        <button id="btnUndo" hidden>↩ Вернуть как было</button>
+      </div>
+      <div id="autoMsg" class="legend"></div>
+    </div>
+    <div class="legend hint" style="margin-bottom:8px">Все номера уже тут. Меняй порядок: тяни за ⠿ слева или жми ▲ ▼.</div>
+    <div id="program" class="zone"></div>
+  </section>
+</div>
+<div class="colB">
+  <details class="panel fold" id="formPanel">
+    <summary id="formTitle">＋ Новый номер</summary>
+    <label class="t" for="fTitle">Название танца</label>
+    <input type="text" id="fTitle" placeholder="Например: Хуторочек" autocomplete="off">
+    <label class="t">Какие группы участвуют</label>
+    <div id="fChips" class="row"></div>
+    <div class="row" style="margin-top:10px">
+      <input type="text" id="fNewGroup" placeholder="Новая группа" style="flex:1;min-width:150px" autocomplete="off">
+      <button id="btnAddGroupInline">Добавить</button>
+    </div>
+    <label class="t" for="fPeople">Участники (необязательно)</label>
+    <textarea id="fPeople" placeholder="Каждого с новой строки или через запятую"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="fSubmit">Добавить номер</button>
+      <button id="fCancel" hidden>Отмена</button>
+    </div>
+    <div id="fMsg" class="legend" style="margin-top:6px"></div>
+  </details>
+
+
+
+  <section class="panel" id="poolPanel">
+    <h2>Убранные из программы</h2>
+    <div class="legend" style="margin-bottom:8px">Сюда попадают номера, которые убрал кнопкой ⤓. Верни кнопкой ＋ или перетащи за ⠿ наверх.</div>
+    <div id="pool" class="zone"></div>
+  </section>
+
+  <section class="panel" id="groupsPanel">
+    <h2>Мои группы</h2>
+    <div id="groupList" class="row"></div>
+    <div class="legend" style="margin-top:8px">Группы сохраняются. Удаление группы убирает её и из всех номеров.</div>
+  </section>
+
+</div>
+</main>
+
+<script type="application/json" id="embedded">null</script>
+<script>
+const KEY='concert_program_v1';
+const PALETTE=['#2f80ed','#27ae60','#f2994a','#9b51e0','#00a3a3','#8d6e63','#5c6bc0','#afb42b','#00897b','#e91e8c','#607d8b','#7cb342'];
+const NAMECOLOR={'молодежная':'#ffa94d','молодежка':'#ffa94d','юниоры':'#7cc4f5','старшая1':'#ffe066','средняя1':'#ffc9de','средняя2':'#e95fc4','старшая2':'#7fd68a','младшая2':'#b9bcc2','старшая3':'#b98963','младшаягруппа':'#c8a8f0','младшая':'#c8a8f0','подготовительнаягруппа':'#c8a8f0','подготовительная':'#c8a8f0'};
+const SEED=[
+ ["Молодёжная",["Попурри","Хуторочек","Праздничная","Русский дух","Волга","ЛГЗ","На 2 дня","Рисую","Распутин","Лебедушка"]],
+ ["Юниоры",["Попурри","Хуторочек","Праздничная","Русский дух","Волга","Номер с Минаевой","У синего моря","Укрощение строптивой","В звёздном стиле","Синий иней"]],
+ ["Старшая 1",["Попурри","У синего моря","Укрощение строптивой","Варенька","Хвастать, милая, не стану","Кадриль"]],
+ ["Средняя 1",["Попурри","Номер с Минаевой","Колокольчики","Светофор","Комарово"]],
+ ["Старшая 2",["Попурри","Варенька","Хвастать, милая, не стану","Где-то на белом свете"]],
+ ["Младшая 2",["Попурри","Замечательный сосед"]],
+ ["Средняя 2",["Замечательный сосед"]],
+ ["Старшая 3",["Хвастать, милая, не стану"]],
+ ["Младшая группа",["Ой, как ты мне нравишься"]],
+ ["Подготовительная группа",["Ой, как ты мне нравишься"]]
+];
+
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ask(text,infoOnly){
+  return new Promise(res=>{
+    const m=$('#modal');$('#modalText').textContent=text;
+    $('#modalNo').style.display=infoOnly?'none':'';
+    m.classList.add('show');
+    const done=v=>{m.classList.remove('show');$('#modalYes').onclick=$('#modalNo').onclick=null;res(v);};
+    $('#modalYes').onclick=()=>done(true);$('#modalNo').onclick=()=>done(false);
+  });
+}
+const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
+
+function seedState(){
+  const st={groups:[],items:[],allPlaced:true,colorsV2:true};
+  const byKey={};
+  SEED.forEach(([g,dances],gi)=>{
+    const gid=uid();
+    st.groups.push({id:gid,name:g,color:NAMECOLOR[norm(g)]||PALETTE[gi%PALETTE.length]});
+    dances.forEach(d=>{
+      const k=norm(d);
+      if(!byKey[k]){byKey[k]={id:uid(),title:d,groups:[],people:'',placed:true};st.items.push(byKey[k]);}
+      byKey[k].groups.push(gid);
+    });
+  });
+  return st;
+}
+let storageOK=true;
+try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){storageOK=false;}
+function load(){
+  let st=null,emb=null;
+  try{emb=JSON.parse($('#embedded').textContent);}catch(e){}
+  try{const raw=localStorage.getItem(KEY);if(raw){const x=JSON.parse(raw);if(x&&x.groups&&x.items)st=x;}}catch(e){}
+  let pick=st;
+  if(emb&&emb.groups&&emb.items&&(!st||(emb.savedAt||0)>(st.savedAt||0)))pick=emb;
+  return migrate(pick||seedState());
+}
+function migrate(x){if(!x.colorsV2){x.groups.forEach(g=>{const c=NAMECOLOR[norm(g.name)];if(c)g.color=c;});x.colorsV2=true;}
+  if(!x.allPlaced){x.items.forEach(i=>{i.placed=true;});x.allPlaced=true;}return x;}
+function save(){state.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function saveFile(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function buildAppHTML(){
+  const c=document.documentElement.cloneNode(true);
+  ['#program','#pool','#fChips','#groupList','#status'].forEach(q=>{c.querySelector(q).innerHTML='';});
+  c.querySelector('#modal').classList.remove('show');
+  c.querySelectorAll('details').forEach(d=>d.removeAttribute('open'));
+  c.querySelector('#storeNote').setAttribute('hidden','');
+  state.savedAt=Date.now();
+  c.querySelector('#embedded').textContent=JSON.stringify(state).replace(/</g,'\\u003c');
+  return '<!doctype html>\n'+c.outerHTML;
+}
+
+let statusOpen=false;
+let state=load();
+let formSel=new Set();
+let editId=null;
+const G=id=>state.groups.find(g=>g.id===id);
+const I=id=>state.items.find(i=>i.id===id);
+
+function chipHTML(gid){const g=G(gid);if(!g)return'';return `<span class="chip" style="--c:${g.color}"><i></i>${esc(g.name)}</span>`;}
+
+function conflicts(){
+  const placed=state.items.filter(i=>i.placed);
+  const after={},bad=new Set();
+  for(let k=0;k<placed.length-1;k++){
+    const a=placed[k],b=placed[k+1];
+    const shared=a.groups.filter(x=>b.groups.includes(x));
+    if(shared.length){after[a.id]=shared;bad.add(a.id);bad.add(b.id);}
+  }
+  return {placed,after,bad};
+}
+
+function cardBg(it){
+  const cs=it.groups.map(G).filter(Boolean).map(g=>g.color);
+  if(!cs.length)return '';
+  if(cs.length===1)return cs[0];
+  const n=cs.length,st=cs.map((c,i)=>`${c} ${(i/n*100).toFixed(2)}% ${((i+1)/n*100).toFixed(2)}%`);
+  return `linear-gradient(90deg,${st.join(',')})`;
+}
+function cardHTML(it,idx,bad,inProgram){
+  const col=cardBg(it);
+  const people=it.people.trim()?`<div class="people">${esc(it.people.trim())}</div>`:'';
+  const num=inProgram?`<span class="num">${idx+1}.</span> `:'';
+  const btns=inProgram
+   ?`<button class="small" data-act="up" aria-label="Выше">▲</button><button class="small" data-act="down" aria-label="Ниже">▼</button><button class="small" data-act="edit" aria-label="Изменить">✎</button><button class="small" data-act="unplace" aria-label="В запас" title="В запас">⤓</button>`
+   :`<button class="small" data-act="place" aria-label="В программу" title="В программу">＋</button><button class="small" data-act="edit" aria-label="Изменить">✎</button><button class="small" data-act="del" aria-label="Удалить">🗑</button>`;
+  return `<div class="card${col?' col':''}" data-id="${it.id}"${col?` style="background:${col}"`:''}><div class="grip" title="Перетащить">⠿</div><div class="body"><div class="main"><div class="title">${num}${esc(it.title)}</div><div class="chips">${it.groups.map(chipHTML).join('')||'<span class="people">без групп</span>'}</div>${people}</div><div class="btns${inProgram?' g2':''}">${btns}</div></div></div>`;
+}
+
+$('#status').onclick=()=>{if($('#status').classList.contains('bad')){statusOpen=!statusOpen;render();}};
+function render(){
+  const {placed,after,bad}=conflicts();
+  // status
+  const st=$('#status');
+  const n=Object.keys(after).length;
+  if(!placed.length){st.className='status ok';st.textContent='Программа пока пуста. Добавь номера из запаса.';}
+  else if(n){
+    st.className='status bad'+(statusOpen?' open':'');
+    st.innerHTML='⚠ Ошибок: '+n+' — подряд одна группа: '+
+      placed.filter(p=>after[p.id]).map(p=>{
+        const nx=placed[placed.indexOf(p)+1];
+        return `№${placed.indexOf(p)+1}–${placed.indexOf(p)+2} (${after[p.id].map(g=>esc(G(g).name)).join(', ')})`;
+      }).join('; ');
+  } else {st.className='status ok';st.textContent='✓ Ошибок нет: ни одна группа не выходит два номера подряд. Номеров в программе: '+placed.length;}
+
+  // program
+  let html='';
+  placed.forEach((it,k)=>{
+    html+=cardHTML(it,k,bad.has(it.id),true);
+    if(k<placed.length-1){
+      html+= after[it.id]
+        ? `<div class="link bad">⚠ подряд: ${after[it.id].map(g=>esc(G(g).name)).join(', ')}</div>`
+        : `<div class="link">↓</div>`;
+    }
+  });
+  $('#program').innerHTML=html||'<div class="empty">Перетащи сюда номера из запаса</div>';
+  // pool
+  const pool=state.items.filter(i=>!i.placed);
+  $('#poolPanel').hidden=!pool.length;
+  $('#pool').innerHTML=pool.map(it=>cardHTML(it,0,false,false)).join('')||'<div class="empty">Запас пуст</div>';
+  renderChips();renderGroupList();
+  save();
+}
+
+function renderChips(){
+  $('#fChips').innerHTML=state.groups.map(g=>`<span class="chip tog${formSel.has(g.id)?' on':''}" style="--c:${g.color}" data-g="${g.id}" role="button" tabindex="0"><i></i>${esc(g.name)}</span>`).join('')||'<span class="legend">Групп пока нет — добавь ниже</span>';
+}
+function renderGroupList(){
+  $('#groupList').innerHTML=state.groups.map(g=>`<span class="chip" style="--c:${g.color}"><i></i>${esc(g.name)}<button data-delg="${g.id}" title="Удалить группу">✕</button></span>`).join('')||'<span class="legend">Нет групп</span>';
+}
+
+function addGroup(name){
+  name=name.trim();if(!name)return null;
+  const ex=state.groups.find(g=>norm(g.name)===norm(name));
+  if(ex)return ex;
+  const used=new Set(state.groups.map(g=>g.color));
+  const color=NAMECOLOR[norm(name)]||PALETTE.find(c=>!used.has(c))||PALETTE[state.groups.length%PALETTE.length];
+  const g={id:uid(),name,color};state.groups.push(g);return g;
+}
+
+// form
+function resetForm(){
+  editId=null;formSel=new Set();
+  $('#fTitle').value='';$('#fPeople').value='';$('#fNewGroup').value='';
+  $('#formTitle').textContent='＋ Новый номер';$('#formPanel').open=false;$('#fSubmit').textContent='Добавить номер';$('#fCancel').hidden=true;$('#fMsg').textContent='';
+}
+$('#fSubmit').onclick=()=>{
+  const title=$('#fTitle').value.trim();
+  if(!title){$('#fMsg').textContent='Впиши название танца';return;}
+  const pend=$('#fNewGroup').value.trim();
+  if(pend){const g=addGroup(pend);formSel.add(g.id);}
+  if(!formSel.size){$('#fMsg').textContent='Выбери хотя бы одну группу';return;}
+  const people=$('#fPeople').value;
+  if(editId){const it=I(editId);it.title=title;it.people=people;it.groups=[...formSel];}
+  else state.items.push({id:uid(),title,groups:[...formSel],people,placed:true});
+  resetForm();render();
+};
+$('#fCancel').onclick=()=>{resetForm();render();};
+$('#btnAddGroupInline').onclick=()=>{
+  const g=addGroup($('#fNewGroup').value);
+  if(g){formSel.add(g.id);$('#fNewGroup').value='';render();}
+};
+$('#fNewGroup').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#btnAddGroupInline').click();}});
+$('#fTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fSubmit').click();}});
+$('#fChips').addEventListener('click',e=>{
+  const c=e.target.closest('[data-g]');if(!c)return;
+  const id=c.dataset.g;formSel.has(id)?formSel.delete(id):formSel.add(id);renderChips();
+});
+$('#fChips').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click();}});
+$('#groupList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-delg]');if(!b)return;
+  const g=G(b.dataset.delg);
+  if(!await ask('Удалить группу «'+g.name+'»? Она пропадёт и из всех номеров.'))return;
+  state.groups=state.groups.filter(x=>x.id!==g.id);
+  state.items.forEach(i=>i.groups=i.groups.filter(x=>x!==g.id));
+  formSel.delete(g.id);render();
+});
+
+// card buttons
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||dragMoved)return;
+  const id=b.closest('.card').dataset.id,it=I(id),act=b.dataset.act;
+  if(act==='place'){state.items.splice(state.items.indexOf(it),1);state.items.push(it);it.placed=true;}
+  else if(act==='unplace'){it.placed=false;}
+  else if(act==='del'){if(!await ask('Удалить номер «'+it.title+'»?'))return;state.items.splice(state.items.indexOf(it),1);}
+  else if(act==='edit'){
+    editId=id;formSel=new Set(it.groups);
+    $('#fTitle').value=it.title;$('#fPeople').value=it.people;
+    $('#formTitle').textContent='✎ Изменить номер';$('#formPanel').open=true;$('#fSubmit').textContent='Сохранить';$('#fCancel').hidden=false;
+    $('#formPanel').scrollIntoView({behavior:'smooth'});
+  }
+  else if(act==='up'||act==='down'){
+    const pl=state.items.filter(i=>i.placed),k=pl.indexOf(it),o=pl[k+(act==='up'?-1:1)];
+    if(o){const a=state.items.indexOf(it),c=state.items.indexOf(o);[state.items[a],state.items[c]]=[state.items[c],state.items[a]];}
+  }
+  render();
+});
+
+// drag & drop (мышь и палец)
+let dragId=null,ghost=null,dragMoved=false,lastY=0,lastX=0,raf=0,offY=0,dropInfo=null;
+const clearOver=()=>document.querySelectorAll('.over,.over-top,.over-bot').forEach(x=>x.classList.remove('over','over-top','over-bot'));
+document.addEventListener('pointerdown',e=>{
+  const gr=e.target.closest&&e.target.closest('.grip');if(!gr)return;
+  const card=gr.closest('.card');
+  e.preventDefault();
+  dragId=card.dataset.id;dragMoved=false;
+  const r=card.getBoundingClientRect();offY=e.clientY-r.top;
+  ghost=card.cloneNode(true);ghost.classList.add('ghost');ghost.style.width=r.width+'px';ghost.style.left=r.left+'px';ghost.style.top=r.top+'px';
+  document.body.appendChild(ghost);card.classList.add('drag');document.body.classList.add('dragging');
+  lastY=e.clientY;lastX=e.clientX;
+  try{gr.setPointerCapture(e.pointerId);}catch(x){}
+  const tick=()=>{ if(!dragId)return;
+    let el=document.elementFromPoint(lastX,lastY);
+    while(el&&!(el.scrollHeight>el.clientHeight+2&&/(auto|scroll)/.test(getComputedStyle(el).overflowY)))el=el.parentElement;
+    if(el){const r=el.getBoundingClientRect();if(lastY<r.top+60)el.scrollTop-=14;else if(lastY>r.bottom-60)el.scrollTop+=14;}
+    raf=requestAnimationFrame(tick);};
+  raf=requestAnimationFrame(tick);
+});
+document.addEventListener('pointermove',e=>{
+  if(!dragId)return;
+  dragMoved=true;lastY=e.clientY;lastX=e.clientX;
+  ghost.style.top=(e.clientY-offY)+'px';
+  clearOver();dropInfo=null;
+  const el=document.elementFromPoint(e.clientX,e.clientY);if(!el)return;
+  const c=el.closest('.card'),z=el.closest('.zone');
+  if(c&&c.dataset.id!==dragId){
+    const r=c.getBoundingClientRect(),before=e.clientY<r.top+r.height/2;
+    c.classList.add(before?'over-top':'over-bot');dropInfo={card:c.dataset.id,before};
+  } else if(z&&!c){z.classList.add('over');dropInfo={zone:z.id};}
+});
+function endDrag(cancel){
+  if(!dragId)return;
+  cancelAnimationFrame(raf);
+  const it=I(dragId),d=dropInfo;
+  if(ghost){ghost.remove();ghost=null;}
+  document.body.classList.remove('dragging');clearOver();
+  dragId=null;dropInfo=null;
+  if(!cancel&&it&&d){
+    if(d.card){
+      const t=I(d.card);
+      state.items.splice(state.items.indexOf(it),1);
+      state.items.splice(state.items.indexOf(t)+(d.before?0:1),0,it);
+      it.placed=t.placed;
+    } else if(d.zone){
+      state.items.splice(state.items.indexOf(it),1);state.items.push(it);
+      it.placed=(d.zone==='program');
+    }
+  }
+  render();
+  setTimeout(()=>{dragMoved=false;},50);
+}
+document.addEventListener('pointerup',()=>endDrag(false));
+document.addEventListener('pointercancel',()=>endDrag(true));
+
+// header buttons
+$('#btnExport').onclick=()=>{
+  $('#menu').open=false;
+  saveFile('koncertnaya_programma.json',JSON.stringify(state,null,2),'application/json');
+};
+$('#btnApp').onclick=()=>{
+  $('#menu').open=false;
+  saveFile('koncertnaya_programma.html',buildAppHTML(),'text/html');
+};
+$('#btnSeed').onclick=async()=>{
+  $('#menu').open=false;
+  if(await ask('Вернуть стартовые группы и номера? Текущие данные заменятся.')){state=seedState();resetForm();render();}
+};
+$('#btnImport').onclick=()=>{$('#menu').open=false;$('#fileIn').click();};
+$('#fileIn').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const s=JSON.parse(r.result);if(!s.groups||!s.items)throw 0;state=migrate(s);resetForm();render();}catch(x){ask('Не получилось прочитать файл',true);}};
+  r.readAsText(f);e.target.value='';
+};
+$('#btnReset').onclick=async()=>{
+  $('#menu').open=false;
+  if(await ask('Стереть все группы, номера и программу?')){state={groups:[],items:[],allPlaced:true,colorsV2:true};resetForm();render();}
+};
+
+// автоматическая расстановка
+let undoOrder=null;
+const shares=(a,b)=>a.groups.some(g=>b.groups.includes(g));
+const countConf=arr=>{let n=0;for(let i=0;i<arr.length-1;i++)if(shares(arr[i],arr[i+1]))n++;return n;};
+function arrange(items){
+  const n=items.length;
+  if(n<2)return items.slice();
+  const C=items.map(a=>items.map(b=>a!==b&&shares(a,b)));
+  const t0=performance.now();
+  while(performance.now()-t0<1500){
+    const seq=[],used=new Array(n).fill(false);let nodes=0;
+    const dfs=()=>{
+      if(seq.length===n)return true;
+      if(++nodes>4000)return false;
+      const last=seq.length?seq[seq.length-1]:-1;
+      const sc=[];
+      for(let i=0;i<n;i++){
+        if(used[i]||(last>=0&&C[last][i]))continue;
+        let r=0;for(let j=0;j<n;j++)if(!used[j]&&C[i][j])r++;
+        sc.push([i,r+Math.random()*1.5]);
+      }
+      sc.sort((a,b)=>b[1]-a[1]);
+      for(const [i] of sc){
+        used[i]=true;seq.push(i);
+        if(dfs())return true;
+        seq.pop();used[i]=false;
+        if(nodes>4000)return false;
+      }
+      return false;
+    };
+    if(dfs())return seq.map(i=>items[i]);
+  }
+  // идеально не вышло: ищем вариант с минимумом ошибок
+  let cur=items.slice().sort(()=>Math.random()-.5),curC=countConf(cur),best=cur.slice(),bestC=curC;
+  for(let it=0;it<30000&&bestC>0;it++){
+    const a=Math.floor(Math.random()*n),b=Math.floor(Math.random()*n);if(a===b)continue;
+    [cur[a],cur[b]]=[cur[b],cur[a]];
+    const c=countConf(cur);
+    if(c<=curC){curC=c;if(c<bestC){bestC=c;best=cur.slice();}}else{[cur[a],cur[b]]=[cur[b],cur[a]];}
+  }
+  return best;
+}
+function applyOrder(list){
+  const ids=new Set(list.map(i=>i.id));
+  state.items=state.items.filter(i=>!ids.has(i.id)).concat(list);
+  render();
+}
+function runAuto(keepUndo){
+  const placed=state.items.filter(i=>i.placed);
+  const msg=$('#autoMsg');
+  if(placed.length<2){msg.textContent='Нужно хотя бы два номера в программе.';return;}
+  if(!keepUndo)undoOrder=placed.map(i=>i.id);
+  const res=arrange(placed);
+  applyOrder(res);
+  const bad=countConf(res);
+  $('#autoMsg').textContent=bad?`Идеально не получилось: осталось ошибок — ${bad}. Нажми «Ещё вариант» или поправь вручную.`:'✓ Расставил без ошибок. Не нравится — жми «Ещё вариант».';
+  $('#btnAuto2').hidden=false;$('#btnUndo').hidden=!undoOrder;
+}
+$('#btnAuto').onclick=()=>runAuto(false);
+$('#btnAuto2').onclick=()=>runAuto(true);
+$('#btnUndo').onclick=()=>{
+  if(!undoOrder)return;
+  const cur=state.items.filter(i=>i.placed);
+  const back=undoOrder.map(I).filter(i=>i&&i.placed);
+  const rest=cur.filter(i=>!back.includes(i));
+  applyOrder(back.concat(rest));
+  undoOrder=null;$('#btnUndo').hidden=true;$('#btnAuto2').hidden=true;$('#autoMsg').textContent='Вернул прежний порядок.';
+};
+
+// PDF только с номерами (цвета и надписи ошибок сохраняются)
+function rrPath(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function renderPdfPages(){
+  const W=1240,H=1754,M=70,FONT='"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const {placed,after}=conflicts();
+  const pages=[];let cv,c,y;
+  const newPage=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);y=M;pages.push(cv);};
+  newPage();
+  placed.forEach((it,k)=>{
+    const gs=it.groups.map(G).filter(Boolean);
+    const names=gs.map(g=>g.name).join(', ');
+    const title=(k+1)+'. '+it.title;
+    c.font='bold 30px '+FONT;
+    const tw=c.measureText(title).width;
+    const maxW=Math.max(380,W-2*M-tw-100);
+    c.font='21px '+FONT;
+    const words=names.split(' '),lines=[];let cur='';
+    words.forEach(w=>{const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;});
+    if(cur)lines.push(cur);
+    const lh=27,h=Math.max(60,lines.length*lh+22);
+    const link=after[it.id];
+    if(y+h+(link?34:10)>H-M)newPage();
+    const x=M,w=W-2*M;
+    c.save();rrPath(c,x,y,w,h,12);c.clip();
+    if(gs.length){gs.forEach((g,i)=>{c.fillStyle=g.color;c.fillRect(x+w*i/gs.length,y,w/gs.length+1,h);});}
+    else{c.fillStyle='#f4f1ea';c.fillRect(x,y,w,h);}
+    c.restore();
+    rrPath(c,x,y,w,h,12);c.strokeStyle='rgba(0,0,0,.28)';c.lineWidth=2;c.stroke();
+    c.fillStyle='#23211d';c.textBaseline='middle';c.textAlign='left';c.font='bold 30px '+FONT;
+    // подложка под название, чтобы буквы не терялись на стыках цветов
+    c.fillStyle='rgba(255,255,255,.55)';rrPath(c,x+12,y+h/2-23,tw+20,46,10);c.fill();
+    c.fillStyle='#23211d';c.fillText(title,x+22,y+h/2+1);
+    if(lines.length){
+      c.font='21px '+FONT;
+      const bw=Math.max(...lines.map(l=>c.measureText(l).width))+24,bh=lines.length*lh+8;
+      c.fillStyle='rgba(255,255,255,.68)';rrPath(c,x+w-bw-12,y+h/2-bh/2,bw,bh,10);c.fill();
+      c.fillStyle='#23211d';c.textAlign='right';
+      lines.forEach((l,i)=>c.fillText(l,x+w-24,y+h/2-bh/2+4+lh*i+lh/2));
+    }
+    y+=h;
+    if(link){
+      const label='подряд: '+link.map(g=>G(g).name).join(', ');
+      c.font='bold 22px '+FONT;c.textAlign='left';c.textBaseline='middle';
+      const lw=c.measureText(label).width,cx=W/2-(lw+34)/2,cy=y+17;
+      c.fillStyle='#d62828';c.beginPath();c.moveTo(cx+11,cy-11);c.lineTo(cx+22,cy+9);c.lineTo(cx,cy+9);c.closePath();c.fill();
+      c.fillStyle='#fff';c.font='bold 13px '+FONT;c.textAlign='center';c.fillText('!',cx+11,cy+3);
+      c.fillStyle='#d62828';c.font='bold 22px '+FONT;c.textAlign='left';c.fillText(label,cx+34,cy);
+      y+=34;
+    } else y+=10;
+  });
+  return pages;
+}
+function buildPDF(pages){
+  const enc=new TextEncoder(),chunks=[],offs=[];let pos=0;
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;chunks.push(b);pos+=b.length;};
+  const imgs=pages.map(cv=>{const b64=cv.toDataURL('image/jpeg',0.92).split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return {u,w:cv.width,h:cv.height};});
+  const n=imgs.length;
+  push('%PDF-1.4\n');
+  offs[1]=pos;push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  offs[2]=pos;push(`2 0 obj\n<< /Type /Pages /Kids [${imgs.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] /Count ${n} >>\nendobj\n`);
+  imgs.forEach((im,i)=>{
+    const p=3+3*i;
+    offs[p]=pos;push(`${p} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>\nendobj\n`);
+    const cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    offs[p+1]=pos;push(`${p+1} 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
+    offs[p+2]=pos;push(`${p+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.u.length} >>\nstream\n`);
+    push(im.u);push('\nendstream\nendobj\n');
+  });
+  const total=3+3*n,xref=pos;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for(let i=1;i<total;i++)push(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(chunks,{type:'application/pdf'});
+}
+$('#btnPdf').onclick=()=>{
+  if(!state.items.some(i=>i.placed)){ask('В программе нет номеров.',true);return;}
+  const blob=buildPDF(renderPdfPages());
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='koncertnaya_programma.pdf';
+  document.body.appendChild(a);a.click();a.remove();
+};
+
+$('#nojs').remove();$('#menu').hidden=false;
+if(!storageOK)$('#storeNote').hidden=false;
+render();
+</script>
+</body>
+</html>
